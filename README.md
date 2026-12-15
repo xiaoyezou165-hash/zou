@@ -7,7 +7,7 @@
 **Level:** excellent
 
 **Application:** https://py4-xiaoye.onrender.com
-**Repository:** https://github.com/xiaoyezou165-hash/-
+**Repository:** https://github.com/xiaoyezou165-hash/zou
 
 ## What is implemented
 
