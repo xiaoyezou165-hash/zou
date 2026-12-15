@@ -1,13 +1,13 @@
 # Course "Python in Industrial Environment"
 ## Lab #4
 
-**Author:** Xiao Ye
+**Author:** Xiaoye Zou
 **Instructor:** Kiryl Atrokhau
 **Topic:** Task tracker
 **Level:** excellent
 
 **Application:** https://py4-xiaoye.onrender.com
-**Repository:** https://github.com/xiaoye-dev/py4_xiaoye
+**Repository:** https://github.com/xiaoyezou165-hash/-
 
 ## What is implemented
 
