@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ project['title'] }} - Task Tracker{% endblock %}
+{% block content %}
+<p><a href="/projects">&larr; All projects</a></p>
+<div class="page-head">
+    <div>
+        <h1>{{ project['title'] }}</h1>
+        <p class="muted">{{ project['description'] or 'No description' }}</p>
+    </div>
+</div>
+
+<div class="row">
+    <form action="/projects" method="get" class="inline">
+        <input type="hidden" name="q" value="">
+        <label class="inline-label">Filter by status:
+            <select name="status_filter" onchange="this.form.submit()">
+                <option value="">All</option>
+                {% for s in statuses %}
+                <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </form>
+</div>
+
+<h2>Tasks</h2>
+{% if tasks %}
+<table class="table">
+    <thead>
+        <tr><th>Title</th><th>Status</th><th>Deadline</th><th>Priority</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        {% for task in tasks %}
+        <tr>
+            <td>
+                <strong>{{ task['title'] }}</strong>
+                {% if task['description'] %}<br><span class="muted">{{ task['description'] }}</span>{% endif %}
+            </td>
+            <td><span class="badge badge-{{ task['status']|replace(' ', '-') }}">{{ task['status'] }}</span></td>
+            <td>{{ task['deadline'] or '-' }}</td>
+            <td>{{ task['priority'] }}</td>
+            <td>
+                <details class="inline">
+                    <summary class="btn btn-sm">Edit</summary>
+                    <form action="/tasks/{{ task['id'] }}/edit" method="post" class="edit-form">
+                        <label>Title <input type="text" name="title" value="{{ task['title'] }}" required></label>
+                        <label>Description <input type="text" name="description" value="{{ task['description'] or '' }}"></label>
+                        <label>Status
+                            <select name="status">
+                                {% for s in statuses %}
+                                <option value="{{ s }}" {% if task['status'] == s %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label>Deadline <input type="date" name="deadline" value="{{ task['deadline'] or '' }}"></label>
+                        <label>Priority <input type="number" name="priority" value="{{ task['priority'] }}"></label>
+                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                    </form>
+                </details>
+                <form action="/tasks/{{ task['id'] }}/delete" method="post" class="inline"
+                      onsubmit="return confirm('Delete this task?');">
+                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">No tasks here yet.</p>
+{% endif %}
+
+<h2>Add a task</h2>
+<div class="card narrow">
+    <form action="/projects/{{ project['id'] }}/tasks/new" method="post">
+        <label>Title <input type="text" name="title" required></label>
+        <label>Description <input type="text" name="description"></label>
+        <label>Status
+            <select name="status">
+                {% for s in statuses %}
+                <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Deadline <input type="date" name="deadline"></label>
+        <label>Priority <input type="number" name="priority" value="1"></label>
+        <button type="submit" class="btn btn-primary">Add task</button>
+    </form>
+</div>
+{% endblock %}
