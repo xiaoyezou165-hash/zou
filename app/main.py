@@ -93,6 +93,15 @@ def get_task_or_404(conn, task_id: int, owner_id: int):
     return row
 
 
+def task_form_error(title: str, task_status: str) -> Optional[str]:
+    """Return a validation error code for an invalid task form, else None."""
+    if not title.strip():
+        return "empty_title"
+    if task_status not in db.STATUSES:
+        return "invalid_status"
+    return None
+
+
 def render(request: Request, name: str, context: dict | None = None, user=None):
     ctx = {"request": request, "user": user}
     if context:
@@ -211,6 +220,7 @@ def project_detail(
     request: Request,
     project_id: int,
     status_filter: Optional[str] = Query(None),
+    error: Optional[str] = Query(None),
     conn=Depends(db.get_db),
     user=Depends(web_user),
 ):
@@ -226,7 +236,7 @@ def project_detail(
         request,
         "project_detail.html",
         {"project": project, "tasks": tasks, "statuses": db.STATUSES,
-         "status_filter": status_filter or ""},
+         "status_filter": status_filter or "", "error": error},
         user,
     )
 
@@ -234,20 +244,26 @@ def project_detail(
 @app.post("/projects/{project_id}/tasks/new")
 def create_task_web(
     project_id: int,
-    title: str = Form(...),
+    title: str = Form(""),
     description: str = Form(""),
-    status: str = Form("todo"),
+    task_status: str = Form("todo", alias="status"),
     deadline: Optional[str] = Form(None),
     priority: int = Form(1),
     conn=Depends(db.get_db),
     user=Depends(web_user),
 ):
     get_project_or_404(conn, project_id, user["id"])
+    error = task_form_error(title, task_status)
+    if error:
+        return RedirectResponse(
+            f"/projects/{project_id}?error={error}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
     conn.execute(
         """INSERT INTO tasks (project_id, owner_id, title, description,
                               status, deadline, priority)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (project_id, user["id"], title, description, status, deadline or None, priority),
+        (project_id, user["id"], title.strip(), description, task_status, deadline or None, priority),
     )
     conn.commit()
     return RedirectResponse(f"/projects/{project_id}", status_code=status.HTTP_303_SEE_OTHER)
@@ -285,19 +301,25 @@ def delete_project_web(
 @app.post("/tasks/{task_id}/edit")
 def edit_task_web(
     task_id: int,
-    title: str = Form(...),
+    title: str = Form(""),
     description: str = Form(""),
-    status: str = Form("todo"),
+    task_status: str = Form("todo", alias="status"),
     deadline: Optional[str] = Form(None),
     priority: int = Form(1),
     conn=Depends(db.get_db),
     user=Depends(web_user),
 ):
     task = get_task_or_404(conn, task_id, user["id"])
+    error = task_form_error(title, task_status)
+    if error:
+        return RedirectResponse(
+            f"/projects/{task['project_id']}?error={error}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
     conn.execute(
         """UPDATE tasks SET title = ?, description = ?, status = ?,
                             deadline = ?, priority = ? WHERE id = ?""",
-        (title, description, status, deadline or None, priority, task["id"]),
+        (title.strip(), description, task_status, deadline or None, priority, task["id"]),
     )
     conn.commit()
     return RedirectResponse(f"/projects/{task['project_id']}", status_code=status.HTTP_303_SEE_OTHER)

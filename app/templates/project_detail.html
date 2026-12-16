@@ -9,6 +9,14 @@
     </div>
 </div>
 
+{% if error %}
+<p class="error">
+    {% if error == 'empty_title' %}Task title cannot be empty.
+    {% elif error == 'invalid_status' %}Status must be one of {{ statuses|join(', ') }}.
+    {% else %}Invalid task input.{% endif %}
+</p>
+{% endif %}
+
 <div class="row">
     <form action="/projects" method="get" class="inline">
         <input type="hidden" name="q" value="">
