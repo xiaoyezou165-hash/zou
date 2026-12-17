@@ -172,3 +172,57 @@ def test_deleting_project_removes_its_tasks(client):
             "SELECT COUNT(*) FROM tasks WHERE project_id = ?", (pid,)
         ).fetchone()[0]
     assert after == 0
+
+
+# --- boundary cases ----------------------------------------------------------
+
+
+def test_wrong_password_login_shows_error_and_no_session(client):
+    """A bad password renders an error and must not create an authenticated session."""
+    register(client, "login_fail_user")
+    client.post("/logout", follow_redirects=False)
+    response = client.post(
+        "/login",
+        data={"username": "login_fail_user", "password": "definitely-wrong"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 200
+    assert "Wrong name or password" in response.text
+
+    # Still anonymous: the protected page redirects and the API returns 401.
+    page = client.get("/projects", follow_redirects=False)
+    assert page.status_code == 303
+    assert page.headers["location"] == "/login"
+    assert client.get("/api/projects").status_code == 401
+
+
+def test_create_task_with_invalid_status_returns_422(client):
+    """An unknown status is rejected by the API and nothing is persisted."""
+    register(client, "status_user")
+    pid = client.post("/api/projects", json={"title": "Status checks"}).json()["id"]
+    response = client.post(
+        "/api/tasks",
+        json={"title": "Bad status", "status": "not-a-status", "project_id": pid},
+    )
+    assert response.status_code == 422
+    assert client.get("/api/tasks").json() == []
+
+
+def test_another_user_cannot_read_or_delete_task(client):
+    """Task ownership is enforced: another account gets 404 on read and delete."""
+    register(client, "task_owner")
+    pid = client.post("/api/projects", json={"title": "Owned"}).json()["id"]
+    tid = client.post(
+        "/api/tasks", json={"title": "Private task", "project_id": pid}
+    ).json()["id"]
+
+    with TestClient(app) as other:
+        register(other, "task_intruder")
+        assert other.get(f"/api/tasks/{tid}").status_code == 404
+        assert other.delete(f"/api/tasks/{tid}").status_code == 404
+        assert other.get(f"/api/projects/{pid}").status_code == 404
+
+    # The owner can still see the task, so the intruder did not delete it.
+    owner_view = client.get(f"/api/tasks/{tid}")
+    assert owner_view.status_code == 200
+    assert owner_view.json()["title"] == "Private task"
