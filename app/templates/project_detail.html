@@ -32,6 +32,12 @@
 </div>
 
 <h2>Tasks</h2>
+<p class="muted">
+    Status overview:
+    {% for s in statuses %}
+    <span class="badge badge-{{ s|replace(' ', '-') }}">{{ s }}: {{ status_counts[s] }}</span>
+    {% endfor %}
+</p>
 {% if tasks %}
 <table class="table">
     <thead>

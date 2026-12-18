@@ -174,6 +174,36 @@ def test_deleting_project_removes_its_tasks(client):
     assert after == 0
 
 
+def test_project_page_shows_status_counts_and_keeps_filter(client):
+    """The detail page shows per-status totals; filtering still limits the table."""
+    register(client, "iver")
+    pid = client.post("/api/projects", json={"title": "Overview"}).json()["id"]
+    for title, task_status in [
+        ("Todo task", "todo"),
+        ("Doing task", "in progress"),
+        ("Done task", "done"),
+        ("Done task two", "done"),
+    ]:
+        assert client.post(
+            "/api/tasks",
+            json={"title": title, "status": task_status, "project_id": pid},
+        ).status_code == 201
+
+    page = client.get(f"/projects/{pid}")
+    assert page.status_code == 200
+    assert "Status overview:" in page.text
+    for label in ["todo: 1", "in progress: 1", "done: 2"]:
+        assert label in page.text
+
+    filtered = client.get(f"/projects/{pid}", params={"status_filter": "done"})
+    assert filtered.status_code == 200
+    assert "Done task two" in filtered.text
+    assert "Todo task" not in filtered.text
+    # Totals still describe the whole project, not just the filtered rows.
+    assert "todo: 1" in filtered.text
+    assert "done: 2" in filtered.text
+
+
 # --- boundary cases ----------------------------------------------------------
 
 

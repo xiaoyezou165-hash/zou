@@ -232,10 +232,23 @@ def project_detail(
         params.append(status_filter)
     sql += " ORDER BY id DESC"
     tasks = conn.execute(sql, params).fetchall()
+
+    # Counts cover every task in the project, independent of the active filter,
+    # so the overview stays stable while the table below is filtered.
+    status_counts = {s: 0 for s in db.STATUSES}
+    for row in conn.execute(
+        """SELECT status, COUNT(*) AS n FROM tasks
+           WHERE project_id = ? AND owner_id = ? GROUP BY status""",
+        (project_id, user["id"]),
+    ):
+        if row["status"] in status_counts:
+            status_counts[row["status"]] = row["n"]
+
     return render(
         request,
         "project_detail.html",
         {"project": project, "tasks": tasks, "statuses": db.STATUSES,
+         "status_counts": status_counts,
          "status_filter": status_filter or "", "error": error},
         user,
     )
