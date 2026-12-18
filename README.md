@@ -20,7 +20,7 @@
 - JSON API under `/api` with GET / POST / PUT / PATCH / DELETE and status codes 200 / 201 / 204 / 404 / 422
 - API documentation at `/docs`; API uses the same session cookie as the website (401 without login)
 - SQLite storage that survives restarts; tables and demo data are created automatically at startup
-- Automated tests (pytest >= 8) using a temporary database; run with `pytest`
+- Automated tests (16 pytest cases) using a temporary database; run with `pytest`
 
 ## Running on your computer
 
@@ -61,3 +61,18 @@ The Blueprint uses:
 Alternatively, create the Web Service manually: **New → Web Service**, connect the repo, and set the build/start commands and `SECRET_KEY` from the dashboard.
 
 **Limitations:** on the free plan the service sleeps after ~15 minutes of inactivity (the first request after sleep takes about a minute) and the SQLite file is reset on restart. This is expected: tables and demo data are recreated automatically at startup. Do not use real passwords on the published service.
+
+## Development history
+
+The project was built and committed step by step (not in a single final commit), following the course requirement to "commit from the first day":
+
+1. **Scaffold & configuration** — project structure, dependencies, `.gitignore`, README template
+2. **Web pages & JSON API** — Jinja2 pages, session authentication, REST API with correct status codes
+3. **Automated tests** — initial suite with an isolated temporary database
+4. **Documentation & deployment** — correct links, `render.yaml` Blueprint, live Render URL
+5. **Input validation** — reject empty titles and invalid statuses in web forms
+6. **Edge-case tests** — wrong-password login, invalid status, cross-user access
+7. **Feature: status counts** — show per-status task totals on the project page
+8. **Final verification** — development history and end-to-end checks
+
+Each stage is a separate commit in the git history, so the incremental development process can be reviewed directly.
